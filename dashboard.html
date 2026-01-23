@@ -1,3 +1,5 @@
+JANISSA DONT LOOK2
+
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -38,7 +40,7 @@
       overflow-x:hidden;
     }
     a{color:inherit;text-decoration:none}
-    button,input,textarea,select{font-family:inherit}
+    button,input,textarea{font-family:inherit}
 
     .bg{
       position:fixed; inset:-2px;
@@ -315,12 +317,6 @@
       font-weight:850;
       outline:none;
     }
-    select.chatInput{
-      appearance:none;
-      -webkit-appearance:none;
-      -moz-appearance:none;
-    }
-
     .btn{
       border-radius: 14px;
       padding: 11px 12px;
@@ -517,25 +513,6 @@
                   <button class="btn" id="copySpecBtn">copy json</button>
                   <button class="btn subtle" id="downloadSpecBtn">download json</button>
                 </div>
-
-                <div class="divider"></div>
-
-                <div style="font-weight:1000; margin-bottom:8px;">generate bot code</div>
-
-                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                  <select id="codeType" class="chatInput" style="max-width:260px;">
-                    <option value="">select code type…</option>
-                    <option value="pinescript_strategy">tradingview pinescript strategy</option>
-                    <option value="python_mt5_bot">python mt5 execution bot</option>
-                    <option value="python_backtester">python backtester</option>
-                    <option value="mql5_ea">mt5 mql5 ea</option>
-                  </select>
-
-                  <button class="btn primary" id="generateCodeBtn">generate code</button>
-                  <button class="btn subtle" id="downloadCodeBtn">download</button>
-                </div>
-
-                <textarea id="codeOutput" class="chatInput mono" style="margin-top:10px; height:220px; width:100%; resize:vertical;" placeholder="generated code will appear here…"></textarea>
 
                 <div class="small" style="margin-top:10px;">
                   note this builder uses the supabase edge ai endpoint.
@@ -779,8 +756,9 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
 
       const token = session.access_token;
 
-      // FIX: this must match your deployed edge function name
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-bot-builder`, {
+      // IMPORTANT
+      // if your function name is still ai-coach, change this path back to /ai-coach
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-coach`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -823,6 +801,7 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
 
       inp.value = "";
 
+      const stateBefore = loadState();
       push("user", msg);
       setStatus("thinking…");
 
@@ -860,8 +839,6 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
     $("resetBtn").addEventListener("click", ()=>{
       localStorage.removeItem(BUILD_KEY);
       localStorage.removeItem(CONVO_KEY);
-      $("codeType").value = "";
-      $("codeOutput").value = "";
       ensureIntro();
       setStatus("");
       const inp = $("chatInput");
@@ -894,88 +871,6 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
       URL.revokeObjectURL(url);
       setStatus("downloaded");
       setTimeout(()=>setStatus(""), 1200);
-    });
-
-    // ---------------- code generation (ai-codegen) ----------------
-    $("generateCodeBtn").addEventListener("click", async () => {
-      const type = $("codeType").value;
-
-      if (!type) {
-        setStatus("please select a code type");
-        return;
-      }
-
-      const state = loadState();
-      const spec = state?.spec || {};
-
-      const miss = computeMissing(spec);
-      if (miss.length) {
-        setStatus("finish the bot spec first then generate code");
-        return;
-      }
-
-      setStatus("generating code…");
-
-      try {
-        const { data } = await sb.auth.getSession();
-        const token = data?.session?.access_token;
-        if (!token) throw new Error("no session (not logged in)");
-
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-codegen`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
-            "apikey": SUPABASE_ANON_KEY,
-          },
-          body: JSON.stringify({ spec, type }),
-        });
-
-        const raw = await res.text();
-        let json = null;
-        try { json = JSON.parse(raw); } catch (e) {}
-
-        if (!res.ok) {
-          const msg = json?.error || json?.detail || json?.message || raw?.slice?.(0, 300) || "code generation failed";
-          throw new Error(`ai-codegen ${res.status}: ${msg}`);
-        }
-
-        $("codeOutput").value = String(json?.code || "");
-        setStatus("code generated");
-        setTimeout(() => setStatus(""), 1200);
-      } catch (err) {
-        console.error(err);
-        setStatus(String(err?.message || err || "unknown error"));
-      }
-    });
-
-    $("downloadCodeBtn").addEventListener("click", () => {
-      const code = $("codeOutput").value || "";
-      if (!code.trim()) {
-        setStatus("no code to download");
-        return;
-      }
-
-      const type = $("codeType").value || "code";
-      const ext =
-        type === "pinescript_strategy" ? "pine" :
-        type === "python_mt5_bot" ? "py" :
-        type === "python_backtester" ? "py" :
-        type === "mql5_ea" ? "mq5" :
-        "txt";
-
-      const blob = new Blob([code], { type: "text/plain" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `sessionly-bot-${type}.${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-
-      setStatus("downloaded");
-      setTimeout(() => setStatus(""), 1200);
     });
 
     // ---------------- boot ----------------
