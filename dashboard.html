@@ -429,7 +429,6 @@
           <div class="navList">
             <button class="tabBtn" data-tab="home"><span>overview</span><span class="tabHint">stats</span></button>
             <button class="tabBtn" data-tab="trades"><span>trades</span><span class="tabHint">log</span></button>
-            <button class="tabBtn" data-tab="bot"><span>ai coach</span><span class="tabHint">new</span></button>
             <button class="tabBtn" data-tab="builder"><span>ai bot builder</span><span class="tabHint">spec</span></button>
             <button class="tabBtn" data-tab="settings"><span>settings</span><span class="tabHint">soon</span></button>
           </div>
@@ -437,13 +436,14 @@
           <div class="divider"></div>
           <div class="small">
             tabs are hash based so links look like
-            <span class="mono">dashboard.html#bot</span>
+            <span class="mono">dashboard.html#builder</span>
           </div>
         </div>
       </div>
 
       <div class="card main">
         <div class="mainInner">
+
           <div id="view-home" class="view hidden">
             <div class="h1">overview</div>
             <div class="p">this is a placeholder. next we can add your real kpis, todays pnl, streaks, win rate, calendar, and a quick add trade button.</div>
@@ -455,7 +455,6 @@
                 <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
                   <button class="btn primary" onclick="location.hash='#trades'">add trade</button>
                   <button class="btn" onclick="location.hash='#builder'">build a bot</button>
-                  <button class="btn" onclick="location.hash='#bot'">ai coach</button>
                   <button class="btn subtle" onclick="alert('coming soon')">weekly report</button>
                 </div>
               </div>
@@ -473,54 +472,18 @@
 
           <div id="view-trades" class="view hidden">
             <div class="h1">trades</div>
-            <div class="p">placeholder for your trades table + add trade form. we will build this tab after the coach and builder.</div>
+            <div class="p">placeholder for your trades table + add trade form. we will build this tab after the builder.</div>
             <div class="panel">
               <div style="font-weight:1000;">next build here</div>
               <div class="small">add trade form with validation, list trades with delete, and charts later.</div>
             </div>
           </div>
 
-          <div id="view-bot" class="view hidden">
-            <div class="h1">ai coach</div>
-            <div class="p">this is your trading bot builder. answer questions and i will build your bot spec on the right.</div>
-
-            <div class="grid2">
-              <div class="panel">
-                <div class="chat">
-                  <div class="chatLog" id="coachLog" aria-live="polite"></div>
-
-                  <div class="chatInputRow">
-                    <input class="chatInput" id="coachInput" placeholder="ask the coach…" autocomplete="off" />
-                    <button class="btn primary" id="coachSendBtn">send</button>
-                    <button class="btn" id="coachResetBtn">reset</button>
-                  </div>
-
-                  <div class="small" id="coachStatus" style="margin-top:8px;"></div>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div style="font-weight:1000; margin-bottom:8px;">coach insights</div>
-                <div class="kpi" id="coachKpis"></div>
-
-                <div class="divider"></div>
-
-                <div style="font-weight:1000; margin-bottom:6px;">next 7 days</div>
-                <div class="small" id="coachRules">run the coach to generate an action plan</div>
-
-                <div class="divider"></div>
-
-                <div style="font-weight:1000; margin-bottom:6px;">questions to review</div>
-                <div class="small" id="coachQuestions">run the coach to generate questions</div>
-              </div>
-            </div>
-          </div>
-
           <div id="view-builder" class="view hidden">
             <div class="h1">ai bot builder</div>
             <div class="p">
-              this is the selling point. the builder asks the right questions first, then generates a clean bot specification you can export.
-              next step after this ui is: connect it to a real ai endpoint and save builds in supabase.
+              answer naturally like chatgpt. i will build your bot specification on the right.
+              this chat is trading and bot building only.
             </div>
 
             <div class="grid2">
@@ -531,7 +494,7 @@
                   <div class="chatInputRow">
                     <input class="chatInput" id="chatInput" placeholder="type your answer…" autocomplete="off" />
                     <button class="btn primary" id="sendBtn">send</button>
-                    <button class="btn" id="resetBuildBtn">reset</button>
+                    <button class="btn" id="resetBtn">reset</button>
                   </div>
 
                   <div class="small" id="builderStatus" style="margin-top:8px;"></div>
@@ -550,15 +513,7 @@
                 </div>
 
                 <div class="small" style="margin-top:10px;">
-                  note this is the local builder only. it does not trade or connect to brokers yet.
-                </div>
-
-                <div class="divider"></div>
-
-                <div class="small">
-                  when you are ready we can add
-                  <span class="mono">bot_builds</span> table and save this per user
-                  then connect a real ai model to turn the spec into code.
+                  note this builder uses the supabase edge ai endpoint.
                 </div>
               </div>
             </div>
@@ -627,7 +582,7 @@
     });
 
     // ---------------- tabs routing ----------------
-    const views = ["home","trades","bot","builder","settings"];
+    const views = ["home","trades","builder","settings"];
 
     function showTab(tab){
       if (!views.includes(tab)) tab = "home";
@@ -671,34 +626,22 @@
         .replaceAll("'","&#039;");
     }
 
-    // ---------------- ai coach ----------------
-    const COACH_KEY = "sessionly_ai_botbuilder_v1";
-    const COACH_CONVO_ID_KEY = "sessionly_ai_botbuilder_convo_id_v1";
+    // ---------------- ai bot builder (edge ai) ----------------
+    const BUILD_KEY = "sessionly_ai_builder_v2";
+    const CONVO_KEY = "sessionly_ai_builder_convo_id_v2";
 
-    function getCoachConversationId(){
-      let id = localStorage.getItem(COACH_CONVO_ID_KEY);
+    function getConversationId(){
+      let id = localStorage.getItem(CONVO_KEY);
       if (!id){
         id = (crypto?.randomUUID ? crypto.randomUUID() : ("cid_" + Math.random().toString(16).slice(2) + Date.now()));
-        localStorage.setItem(COACH_CONVO_ID_KEY, id);
+        localStorage.setItem(CONVO_KEY, id);
       }
       return id;
     }
 
-    const COACH_SYSTEM_INSTRUCTIONS = `
-you are sessionly ai coach, but your job is to build a trading bot specification through natural conversation
-act like chatgpt: acknowledge the user's last message clearly, then ask 1 to 3 direct follow-up questions
-do not restart with greetings or introductions unless the chat is empty
-avoid vague filler like "let's narrow it down" without immediately asking the next question
-each message should either confirm what you understood, or ask for missing details
-your goal is to fill these spec fields: goal, market, timeframes, strategy, sessions, risk, filters
-always return json with keys:
-reply (string), spec (object), missing (array of strings), questions (array of strings)
-spec must keep the same keys as above
-`.trim();
-
-    function loadCoachState(){
+    function loadState(){
       try{
-        const raw = localStorage.getItem(COACH_KEY);
+        const raw = localStorage.getItem(BUILD_KEY);
         if (!raw) return { chat: [], spec: {}, missing: [], questions: [] };
         const parsed = JSON.parse(raw);
         return {
@@ -712,19 +655,18 @@ spec must keep the same keys as above
       }
     }
 
-    function saveCoachState(state){
-      localStorage.setItem(COACH_KEY, JSON.stringify(state));
+    function saveState(state){
+      localStorage.setItem(BUILD_KEY, JSON.stringify(state));
     }
 
-    function pushCoach(role, text){
-      const state = loadCoachState();
-      state.chat.push({ role, text, ts: Date.now() });
-      saveCoachState(state);
-      renderCoachChat(state);
+    function computeMissing(spec){
+      const s = spec || {};
+      const fields = ["goal","market","timeframes","strategy","sessions","risk","filters"];
+      return fields.filter(k => !(String(s[k] || "").trim().length));
     }
 
-    function renderCoachChat(state){
-      const log = $("coachLog");
+    function renderChat(state){
+      const log = $("chatLog");
       if (!log) return;
 
       log.innerHTML = "";
@@ -742,264 +684,8 @@ spec must keep the same keys as above
       log.scrollTop = log.scrollHeight;
     }
 
-    function setCoachStatus(text){
-      const el = $("coachStatus");
-      if (el) el.textContent = text || "";
-    }
-
-    function renderCoachSide(state){
+    function renderSpec(state){
       const spec = state?.spec || {};
-
-      const k = $("coachKpis");
-      if (k){
-        k.innerHTML = "";
-        const rows = [
-          ["goal", spec.goal],
-          ["market", spec.market],
-          ["timeframes", spec.timeframes],
-          ["strategy", spec.strategy],
-          ["sessions", spec.sessions],
-          ["risk", spec.risk],
-          ["filters", spec.filters],
-        ];
-
-        for (const [label, val] of rows){
-          const line = document.createElement("div");
-          line.className = "kpiLine";
-          line.innerHTML = `
-            <div><div class="kLabel">${escapeHtml(label)}</div></div>
-            <div class="kVal" style="max-width: 220px; overflow:hidden; text-overflow: ellipsis; white-space:nowrap;" title="${escapeHtml(val || "")}">
-              ${escapeHtml(val || "—")}
-            </div>
-          `;
-          k.appendChild(line);
-        }
-      }
-
-      const rulesEl = $("coachRules");
-      if (rulesEl){
-        const missing = state?.missing || [];
-        rulesEl.textContent = missing.length
-          ? missing.map(x => "• " + x).join("\n")
-          : "all required inputs collected";
-      }
-
-      const qEl = $("coachQuestions");
-      if (qEl){
-        const qs = state?.questions || [];
-        qEl.textContent = qs.length
-          ? qs.map(x => "• " + x).join("\n")
-          : "no follow up questions";
-      }
-    }
-
-    function normalizeCoachReply(reply, state){
-      let out = String(reply || "").trim();
-      const hasHistory = (state?.chat || []).length > 2;
-      if (hasHistory){
-        out = out.replace(/^(hello|hey|hi)\b[^\n]*\n+/i, "");
-        out = out.replace(/^let['’]s get started[^\n]*\n+/i, "");
-        out = out.replace(/^i['’]m here to help you build a trading bot!\s*/i, "");
-        out = out.trim();
-      }
-      return out || "ok";
-    }
-
-    // updated: uses jwt anon key for apikey header (same as client)
-    // and surfaces real errors in chat so you never get silent blank ui
-    async function callCoachEndpoint(userMessage, state){
-      const { data } = await sb.auth.getSession();
-      const session = data?.session;
-      if (!session) throw new Error("no session (not logged in)");
-
-      const token = session.access_token;
-
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-coach`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-          "apikey": SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({
-          message: userMessage || "",
-          conversation_id: getCoachConversationId(),
-          instructions: COACH_SYSTEM_INSTRUCTIONS,
-          spec: state?.spec || {},
-          chat: (state?.chat || []).slice(-30),
-        }),
-      });
-
-      const raw = await res.text();
-      let dataOut = null;
-      try{ dataOut = JSON.parse(raw); }catch(e){}
-
-      if (!res.ok){
-        const msg =
-          dataOut?.error ||
-          dataOut?.detail ||
-          dataOut?.message ||
-          (typeof raw === "string" ? raw.slice(0, 400) : "") ||
-          "request failed";
-        throw new Error(`ai-coach ${res.status}: ${msg}`);
-      }
-
-      return dataOut || {};
-    }
-
-    function computeMissing(spec){
-      const s = spec || {};
-      const fields = ["goal","market","timeframes","strategy","sessions","risk","filters"];
-      return fields.filter(k => !(String(s[k] || "").trim().length));
-    }
-
-    function ensureCoachIntro(){
-      const state = loadCoachState();
-      if (state.chat?.length) return;
-
-      state.chat = [
-        {
-          role: "ai",
-          text:
-`tell me what you want to build and i’ll ask the right questions
-example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 1m entry`,
-          ts: Date.now()
-        }
-      ];
-      state.spec = state.spec || {};
-      state.missing = computeMissing(state.spec);
-      state.questions = state.questions || [];
-      saveCoachState(state);
-      renderCoachChat(state);
-      renderCoachSide(state);
-    }
-
-    $("coachSendBtn").addEventListener("click", async ()=>{
-      const inp = $("coachInput");
-      const msg = (inp.value || "").trim();
-      if (!msg) return;
-
-      inp.value = "";
-
-      pushCoach("user", msg);
-      setCoachStatus("thinking…");
-
-      try{
-        const latest = loadCoachState();
-        const data = await callCoachEndpoint(msg, latest);
-
-        const nextState = loadCoachState();
-        const incomingSpec = data?.spec && typeof data.spec === "object" ? data.spec : {};
-        nextState.spec = { ...(nextState.spec || {}), ...incomingSpec };
-        nextState.missing = Array.isArray(data?.missing) ? data.missing : computeMissing(nextState.spec);
-        nextState.questions = Array.isArray(data?.questions) ? data.questions : [];
-        saveCoachState(nextState);
-
-        const rawReply =
-          (typeof data?.reply === "string" && data.reply) ||
-          (typeof data?.coach_text === "string" && data.coach_text) ||
-          "";
-
-        const reply = normalizeCoachReply(rawReply, nextState);
-
-        pushCoach("ai", reply);
-        renderCoachSide(nextState);
-        setCoachStatus("");
-      }catch(err){
-        console.error(err);
-        const msgText = String(err?.message || err || "unknown error");
-        pushCoach("ai", msgText);
-        setCoachStatus(msgText);
-      }
-    });
-
-    $("coachInput").addEventListener("keydown", (e)=>{
-      if (e.key === "Enter"){
-        e.preventDefault();
-        $("coachSendBtn").click();
-      }
-    });
-
-    $("coachResetBtn").addEventListener("click", ()=>{
-      localStorage.removeItem(COACH_KEY);
-      localStorage.removeItem(COACH_CONVO_ID_KEY);
-      ensureCoachIntro();
-      setCoachStatus("");
-      const inp = $("coachInput");
-      if (inp) inp.focus();
-    });
-
-    // ---------------- bot builder (local scripted) ----------------
-    const BUILD_KEY = "sessionly_bot_builder_v1";
-
-    const questions = [
-      { id: "goal", ask: "what is your main goal for this bot\nexamples consistency 3 to 5 good trades a day higher win rate less drawdown", hint: "goal" },
-      { id: "market", ask: "what do you trade\nexamples xauusd eurusd nasdaq crypto", hint: "market" },
-      { id: "timeframe", ask: "what timeframes do you want the bot to use\nexamples 4h bias 15m setup 1m entry", hint: "timeframes" },
-      { id: "strategy", ask: "describe your strategy in simple steps\nexample wait for fvg tap then cisd then target opposite liquidity", hint: "strategy" },
-      { id: "sessions", ask: "what sessions should it trade\nexamples london and new york skip first 30 minutes of ny open", hint: "sessions" },
-      { id: "risk", ask: "how should risk be handled\nexamples fixed 1 percent per trade or 100 dollars per trade", hint: "risk" },
-      { id: "rules", ask: "any strict rules or filters\nexamples avoid news avoid first 15 minutes of london only trade with ema bias", hint: "filters" }
-    ];
-
-    function setBuilderStatus(text){
-      const el = $("builderStatus");
-      if (el) el.textContent = text || "";
-    }
-
-    function loadBuild(){
-      try{
-        const raw = localStorage.getItem(BUILD_KEY);
-        if (!raw) return null;
-        return JSON.parse(raw);
-      }catch(e){
-        return null;
-      }
-    }
-
-    function saveBuild(build){
-      localStorage.setItem(BUILD_KEY, JSON.stringify(build));
-    }
-
-    function newBuild(){
-      const build = {
-        version: "1.0",
-        created_at: new Date().toISOString(),
-        answers: {},
-        chat: []
-      };
-      saveBuild(build);
-      return build;
-    }
-
-    function getNextQuestion(build){
-      for (const q of questions){
-        if (!build.answers[q.id]) return q;
-      }
-      return null;
-    }
-
-    function renderChat(build){
-      const log = $("chatLog");
-      if (!log) return;
-
-      log.innerHTML = "";
-      for (const m of build.chat){
-        const row = document.createElement("div");
-        row.className = "bubbleRow " + (m.role === "user" ? "user" : "ai");
-
-        const b = document.createElement("div");
-        b.className = "msgBubble";
-        b.textContent = m.text;
-
-        row.appendChild(b);
-        log.appendChild(row);
-      }
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function renderSpec(build){
-      const spec = build.answers || {};
       const el = $("specKpis");
       if (!el) return;
 
@@ -1007,11 +693,11 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
       const rows = [
         ["goal", spec.goal],
         ["market", spec.market],
-        ["timeframes", spec.timeframe],
+        ["timeframes", spec.timeframes],
         ["strategy", spec.strategy],
         ["sessions", spec.sessions],
         ["risk", spec.risk],
-        ["filters", spec.rules],
+        ["filters", spec.filters],
       ];
 
       for (const [label, val] of rows){
@@ -1027,50 +713,117 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
       }
     }
 
-    function pushMsg(build, role, text){
-      build.chat.push({ role, text, ts: Date.now() });
-      saveBuild(build);
-      renderChat(build);
+    function setStatus(text){
+      const el = $("builderStatus");
+      if (el) el.textContent = text || "";
     }
 
-    function ensureBuilderIntro(){
-      let build = loadBuild();
-      if (!build) build = newBuild();
+    function push(role, text){
+      const state = loadState();
+      state.chat.push({ role, text, ts: Date.now() });
+      if (!state.spec) state.spec = {};
+      state.missing = computeMissing(state.spec);
+      saveState(state);
+      renderChat(state);
+      renderSpec(state);
+    }
 
-      if (!build.chat.length){
-        pushMsg(build, "ai", "let’s build your bot spec step by step\nfirst question\n" + questions[0].ask);
+    function ensureIntro(){
+      const state = loadState();
+      if (state.chat?.length) return;
+
+      state.chat = [{
+        role: "ai",
+        text:
+`tell me what you want to build and i’ll ask the right questions
+example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 1m entry`,
+        ts: Date.now()
+      }];
+      state.spec = state.spec || {};
+      state.missing = computeMissing(state.spec);
+      state.questions = [];
+      saveState(state);
+      renderChat(state);
+      renderSpec(state);
+    }
+
+    async function callAiBuilder(userMessage, state){
+      const { data } = await sb.auth.getSession();
+      const session = data?.session;
+      if (!session) throw new Error("no session (not logged in)");
+
+      const token = session.access_token;
+
+      // IMPORTANT
+      // if your function name is still ai-coach, change this path back to /ai-coach
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-bot-builder`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "apikey": SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          message: userMessage || "",
+          conversation_id: getConversationId(),
+          spec: state?.spec || {},
+          chat: (state?.chat || []).slice(-30),
+        }),
+      });
+
+      const raw = await res.text();
+      let out = null;
+      try{ out = JSON.parse(raw); }catch(e){}
+
+      if (!res.ok){
+        const msg =
+          out?.error ||
+          out?.detail ||
+          out?.message ||
+          (typeof raw === "string" ? raw.slice(0, 400) : "") ||
+          "request failed";
+        throw new Error(`ai-bot-builder ${res.status}: ${msg}`);
       }
-      renderSpec(build);
+
+      return out || {};
     }
 
-    $("sendBtn").addEventListener("click", ()=>{
+    function normalizeReply(text){
+      return String(text || "").trim() || "ok";
+    }
+
+    $("sendBtn").addEventListener("click", async ()=>{
       const inp = $("chatInput");
       const msg = (inp.value || "").trim();
       if (!msg) return;
 
       inp.value = "";
 
-      let build = loadBuild();
-      if (!build) build = newBuild();
+      const stateBefore = loadState();
+      push("user", msg);
+      setStatus("thinking…");
 
-      pushMsg(build, "user", msg);
+      try{
+        const latest = loadState();
+        const data = await callAiBuilder(msg, latest);
 
-      const nextQ = getNextQuestion(build);
-      if (!nextQ){
-        pushMsg(build, "ai", "spec complete. you can copy or download the json on the right.");
-        renderSpec(build);
-        return;
-      }
+        const next = loadState();
 
-      build.answers[nextQ.id] = msg;
-      saveBuild(build);
-      renderSpec(build);
+        const incomingSpec = data?.spec && typeof data.spec === "object" ? data.spec : {};
+        next.spec = { ...(next.spec || {}), ...incomingSpec };
+        next.missing = Array.isArray(data?.missing) ? data.missing : computeMissing(next.spec);
+        next.questions = Array.isArray(data?.questions) ? data.questions : [];
+        saveState(next);
 
-      const after = getNextQuestion(build);
-      if (after){
-        pushMsg(build, "ai", after.ask);
-      }else{
-        pushMsg(build, "ai", "spec complete. you can copy or download the json on the right.");
+        const reply = normalizeReply(data?.reply);
+        push("ai", reply);
+
+        setStatus("");
+      }catch(err){
+        console.error(err);
+        const msgText = String(err?.message || err || "unknown error");
+        push("ai", msgText);
+        setStatus(msgText);
       }
     });
 
@@ -1081,32 +834,30 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
       }
     });
 
-    $("resetBuildBtn").addEventListener("click", ()=>{
+    $("resetBtn").addEventListener("click", ()=>{
       localStorage.removeItem(BUILD_KEY);
-      const build = newBuild();
-      renderChat(build);
-      renderSpec(build);
-      pushMsg(build, "ai", "reset done\nfirst question\n" + questions[0].ask);
-      setBuilderStatus("");
+      localStorage.removeItem(CONVO_KEY);
+      ensureIntro();
+      setStatus("");
       const inp = $("chatInput");
       if (inp) inp.focus();
     });
 
     $("copySpecBtn").addEventListener("click", async ()=>{
-      const build = loadBuild() || newBuild();
-      const json = JSON.stringify(build.answers || {}, null, 2);
+      const state = loadState();
+      const json = JSON.stringify(state.spec || {}, null, 2);
       try{
         await navigator.clipboard.writeText(json);
-        setBuilderStatus("copied");
-        setTimeout(()=>setBuilderStatus(""), 1200);
+        setStatus("copied");
+        setTimeout(()=>setStatus(""), 1200);
       }catch(e){
-        setBuilderStatus("copy failed");
+        setStatus("copy failed");
       }
     });
 
     $("downloadSpecBtn").addEventListener("click", ()=>{
-      const build = loadBuild() || newBuild();
-      const json = JSON.stringify(build.answers || {}, null, 2);
+      const state = loadState();
+      const json = JSON.stringify(state.spec || {}, null, 2);
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1116,8 +867,8 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setBuilderStatus("downloaded");
-      setTimeout(()=>setBuilderStatus(""), 1200);
+      setStatus("downloaded");
+      setTimeout(()=>setStatus(""), 1200);
     });
 
     // ---------------- boot ----------------
@@ -1129,12 +880,12 @@ example: build me a gold bot using the forever model with 1d bias, 15m fvg tap, 
 
       showTab(getHashTab());
 
-      ensureCoachIntro();
-      renderCoachChat(loadCoachState());
-      renderCoachSide(loadCoachState());
-
-      ensureBuilderIntro();
+      ensureIntro();
+      const st = loadState();
+      renderChat(st);
+      renderSpec(st);
     })();
   </script>
 </body>
 </html>
+
